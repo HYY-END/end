@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>🎵 猜歌遊戲 🎶</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: linear-gradient(to right, #ffecd2, #fcb69f);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    h1 {
+      color: #333;
+    }
+    .game-box {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      width: 360px;
+    }
+    input {
+      width: 80%;
+      padding: 8px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #aaa;
+    }
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      background: #ff6f61;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      margin: 5px;
+    }
+    button:hover {
+      background: #e85a4f;
+    }
+    #result {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    #score, #highscore {
+      margin-top: 10px;
+      font-size: 18px;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎵 猜歌遊戲 🎶</h1>
+  <div class="game-box">
+    <audio id="audio"></audio>
+    <br>
+    <button onclick="startGame()">開始遊戲</button>
+    <button onclick="pauseGame()">暫停遊戲</button>
+    <button onclick="restartGame()">重新開始</button>
+    <br>
+    <button onclick="playSong()">播放 15 秒歌曲</button>
+    <br>
+    <input type="text" id="answer" placeholder="請輸入歌名">
+    <br>
+    <button onclick="checkAnswer()">提交答案</button>
+    <button onclick="nextSong()">下一題</button>
+    <p id="result"></p>
+    <p id="score">分數：0</p>
+    <p id="highscore">最高分：0</p>
+  </div>
+
+  <script>
+    // 歌曲列表 (和 songs/ 資料夾裡的 mp3 一一對應)
+    const songs = [
+      { title: "Before", file: "songs/Before.mp3" },
+      { title: "耳喃", file: "songs/耳喃.mp3" },
+      { title: "我想我會", file: "songs/我想我會.mp3" },
+      { title: "畢業留言", file: "songs/畢業留言.mp3" },
+      { title: "與你共赴", file: "songs/與你共赴.mp3" }
+    ];
+
+    let currentSong = null;
+    let score = 0;
+    let highscore = localStorage.getItem("highscore") || 0;
+    let audio = document.getElementById("audio");
+    let playTimeout = null;
+    let gameActive = false;
+
+    // 更新最高分顯示
+    document.getElementById("highscore").textContent = "最高分：" + highscore;
+
+    function startGame() {
+      if (!gameActive) {
+        gameActive = true;
+        score = 0;
+        document.getElementById("score").textContent = "分數：" + score;
+        document.getElementById("result").textContent = "遊戲開始！";
+        nextSong();
+      }
+    }
+
+    function pauseGame() {
+      gameActive = false;
+      audio.pause();
+      document.getElementById("result").textContent = "遊戲已暫停";
+    }
+
+    function restartGame() {
+      gameActive = true;
+      score = 0;
+      document.getElementById("score").textContent = "分數：0";
+      document.getElementById("result").textContent = "重新開始遊戲！";
+      nextSong();
+    }
+
+    function playSong() {
+      if (!gameActive) {
+        alert("請先開始遊戲！");
+        return;
+      }
+      if (!currentSong) {
+        pickRandomSong();
+      }
+      audio.src = currentSong.file;
+      audio.currentTime = 0;
+      audio.play();
+
+      // 播放 15 秒後自動暫停
+      clearTimeout(playTimeout);
+      playTimeout = setTimeout(() => {
+        audio.pause();
+      }, 15000);
+    }
+
+    function pickRandomSong() {
+      currentSong = songs[Math.floor(Math.random() * songs.length)];
+    }
+
+    function checkAnswer() {
+      if (!gameActive) {
+        alert("遊戲暫停中，無法答題！");
+        return;
+      }
+      const input = document.getElementById("answer").value.trim();
+      const result = document.getElementById("result");
+
+      if (!currentSong) {
+        result.textContent = "請先播放歌曲！";
+        result.style.color = "red";
+        return;
+      }
+
+      if (input === currentSong.title) {
+        result.textContent = "✅ 答對了！";
+        result.style.color = "green";
+        score++;
+      } else {
+        result.textContent = `❌ 錯誤！正確答案是：${currentSong.title}`;
+        result.style.color = "red";
+      }
+
+      document.getElementById("score").textContent = "分數：" + score;
+
+      // 更新最高分
+      if (score > highscore) {
+        highscore = score;
+        localStorage.setItem("highscore", highscore);
+        document.getElementById("highscore").textContent = "最高分：" + highscore;
+      }
+    }
+
+    function nextSong() {
+      if (!gameActive) return;
+      currentSong = null;
+      document.getElementById("answer").value = "";
+      document.getElementById("result").textContent = "";
+    }
+  </script>
+</body>
+</html>
